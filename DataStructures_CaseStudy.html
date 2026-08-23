@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Structure Yard — Data Structures Case Study</title>
+<style>
+  :root{
+    --bg:#0d1117;
+    --panel:#151b23;
+    --line:#2a323d;
+    --cyan:#5fd3c4;
+    --violet:#9a8cff;
+    --amber:#ffb454;
+    --text:#dfe6ee;
+    --dim:#8b95a3;
+    --mono: 'SFMono-Regular', Consolas, 'Courier New', monospace;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:'Segoe UI',Roboto,sans-serif;
+  }
+  header{
+    padding:56px 8vw 36px;
+    border-bottom:1px solid var(--line);
+    background: radial-gradient(circle at 15% 20%, rgba(95,211,196,0.08), transparent 45%),
+                radial-gradient(circle at 85% 0%, rgba(154,140,255,0.08), transparent 40%);
+  }
+  .tag{ font-family:var(--mono); font-size:12px; letter-spacing:.15em; text-transform:uppercase; color:var(--cyan); border:1px solid var(--cyan); padding:3px 10px; border-radius:20px;}
+  h1{ font-size:clamp(30px,4.6vw,52px); margin:18px 0 10px; letter-spacing:-0.02em;}
+  h1 span{ color:var(--violet); }
+  p.lede{ max-width:640px; color:var(--dim); font-size:16.5px; }
+  .meta{ display:flex; gap:26px; margin-top:24px; flex-wrap:wrap; font-family:var(--mono); font-size:12.5px; color:var(--dim);}
+  .meta b{ color:var(--text); display:block; font-size:11px; text-transform:uppercase; letter-spacing:.08em; margin-bottom:2px; font-weight:600;}
+  main{ max-width:1160px; margin:0 auto; padding:10px 8vw 100px; }
+  section.unit{ margin-top:60px; }
+  .unit-head{ display:flex; align-items:baseline; gap:14px; margin-bottom:22px; }
+  .pill{ font-family:var(--mono); font-size:11px; background:var(--panel); border:1px solid var(--line); padding:4px 10px; border-radius:20px; }
+  .unit-head h2{ margin:0; font-size:24px; }
+  .panel{
+    background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:22px 24px; margin-bottom:20px;
+  }
+  .panel h3{ margin-top:0; font-size:16px; color:var(--cyan); font-family:var(--mono); font-weight:600;}
+  .controls{ display:flex; gap:10px; flex-wrap:wrap; margin:12px 0 18px;}
+  input[type=number], input[type=text], select{
+    background:#0b1016; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:8px 10px; font-family:var(--mono); width:100px;
+  }
+  button{
+    background:var(--cyan); color:#052421; border:none; padding:9px 16px; border-radius:6px; font-family:var(--mono); font-weight:700; cursor:pointer; font-size:13px;
+  }
+  button.alt{ background:var(--violet); color:#1a1230; }
+  button.ghost{ background:transparent; border:1px solid var(--line); color:var(--text); }
+  button:hover{ filter:brightness(1.1); }
+  .stage{
+    min-height:130px; display:flex; align-items:center; gap:8px; padding:20px 6px; overflow-x:auto; border-top:1px dashed var(--line); border-bottom:1px dashed var(--line); margin:14px 0;
+  }
+  .node{
+    display:flex; align-items:center; font-family:var(--mono); font-size:14px; flex-shrink:0;
+    animation: pop .25s ease;
+  }
+  @keyframes pop{ from{ transform:scale(.6); opacity:0;} to{ transform:scale(1); opacity:1;} }
+  .node .box{
+    background:#0b1016; border:1.5px solid var(--cyan); border-radius:8px; padding:10px 14px; min-width:46px; text-align:center; position:relative;
+  }
+  .node .box small{ display:block; color:var(--dim); font-size:9px; margin-top:2px;}
+  .node .arrow{ color:var(--dim); margin:0 6px; font-size:18px;}
+  .node.head .box{ border-color:var(--amber); box-shadow:0 0 0 2px rgba(255,180,84,0.15);}
+  .stack-bar, .queue-item{
+    background:#0b1016; border:1.5px solid var(--violet); border-radius:8px; padding:10px 16px; font-family:var(--mono); text-align:center; min-width:60px;
+    animation: pop .25s ease;
+  }
+  .stack-wrap{ display:flex; flex-direction:column-reverse; gap:6px; align-items:center; min-height:220px; justify-content:flex-start; padding:14px; border-top:1px dashed var(--line); border-bottom:1px dashed var(--line); margin:14px 0;}
+  .queue-wrap{ display:flex; gap:8px; padding:20px 6px; overflow-x:auto; border-top:1px dashed var(--line); border-bottom:1px dashed var(--line); margin:14px 0; align-items:center; min-height:100px;}
+  .empty-note{ color:var(--dim); font-family:var(--mono); font-size:13px; }
+  .log{ font-family:var(--mono); font-size:12.5px; background:#0b1016; border:1px solid var(--line); border-radius:8px; padding:12px 14px; max-height:160px; overflow-y:auto; color:#a9e6d8;}
+  .log div{ margin-bottom:4px; }
+  .log .t{ color:var(--amber); }
+  .grid2{ display:grid; grid-template-columns:1.3fr 1fr; gap:20px;}
+  @media(max-width:860px){ .grid2{ grid-template-columns:1fr; } }
+  .note{ font-size:13.5px; color:var(--dim); }
+  code{ background:#0b1016; padding:1px 6px; border-radius:4px; font-family:var(--mono); color:var(--amber); }
+  footer{ text-align:center; padding:30px; font-family:var(--mono); font-size:12px; color:var(--dim); border-top:1px solid var(--line); }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="tag">Case Study · Data Structures</span>
+  <h1>The Structure <span>Yard</span></h1>
+  <p class="lede">A hands-on visualizer for two families of structures from the syllabus: a singly linked list (Unit 1) and stack / queue behaviour (Unit 2) — built, broken, and rebuilt in the browser.</p>
+  <div class="meta">
+    <div><b>Subject</b>CS25C08 · Data Structures</div>
+    <div><b>Units covered</b>Unit 1 — Linear DS (Linked List) · Unit 2 — Stacks &amp; Queues</div>
+    <div><b>Interaction</b>Insert / delete / push / pop / enqueue / dequeue</div>
+  </div>
+</header>
+
+<main>
+
+  <!-- UNIT 1: LINKED LIST -->
+  <section class="unit">
+    <div class="unit-head"><span class="pill">UNIT 1</span><h2>Singly linked list</h2></div>
+    <div class="panel">
+      <h3>// operations</h3>
+      <p class="note">Each node holds a value and a pointer to the next node. Unlike an array, insertion doesn't require shifting elements — only the pointers around it change.</p>
+      <div class="controls">
+        <input type="number" id="llValue" placeholder="value" />
+        <button onclick="llInsertHead()">Insert at head</button>
+        <button onclick="llInsertTail()">Insert at tail</button>
+        <button class="alt" onclick="llDeleteHead()">Delete head</button>
+        <button class="alt" onclick="llDeleteTail()">Delete tail</button>
+        <button class="ghost" onclick="llClear()">Clear</button>
+      </div>
+      <div class="stage" id="llStage"><span class="empty-note">list is empty — insert a value to begin</span></div>
+      <div class="log" id="llLog"></div>
+    </div>
+  </section>
+
+  <!-- UNIT 2: STACK & QUEUE -->
+  <section class="unit">
+    <div class="unit-head"><span class="pill">UNIT 2</span><h2>Stack &amp; queue</h2></div>
+    <div class="grid2">
+      <div class="panel">
+        <h3>// stack — LIFO</h3>
+        <p class="note">Last in, first out. <code>push()</code> adds to the top, <code>pop()</code> removes from the top — think of a stack of trays.</p>
+        <div class="controls">
+          <input type="number" id="stValue" placeholder="value" />
+          <button onclick="stPush()">Push</button>
+          <button class="alt" onclick="stPop()">Pop</button>
+          <button class="ghost" onclick="stClear()">Clear</button>
+        </div>
+        <div class="stack-wrap" id="stStage"><span class="empty-note">stack is empty</span></div>
+        <div class="note">Top: <span id="stTop">—</span></div>
+      </div>
+      <div class="panel">
+        <h3>// queue — FIFO</h3>
+        <p class="note">First in, first out. <code>enqueue()</code> adds to the rear, <code>dequeue()</code> removes from the front — think of a ticket line.</p>
+        <div class="controls">
+          <input type="number" id="qValue" placeholder="value" />
+          <button onclick="qEnqueue()">Enqueue</button>
+          <button class="alt" onclick="qDequeue()">Dequeue</button>
+          <button class="ghost" onclick="qClear()">Clear</button>
+        </div>
+        <div class="queue-wrap" id="qStage"><span class="empty-note">queue is empty</span></div>
+        <div class="note">Front: <span id="qFront">—</span> &nbsp;|&nbsp; Rear: <span id="qRear">—</span></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>// combined activity log</h3>
+      <div class="log" id="mainLog"></div>
+    </div>
+  </section>
+
+</main>
+
+<footer>Case study built for CS25C08 · Data Structures — Semester III, B.Tech AI &amp; DS · Anna University R2025</footer>
+
+<script>
+const mainLog = document.getElementById('mainLog');
+function logMain(msg){
+  const d = document.createElement('div');
+  d.innerHTML = `<span class="t">&gt;</span> ${msg}`;
+  mainLog.appendChild(d); mainLog.scrollTop = mainLog.scrollHeight;
+}
+
+/* ---------- Linked List ---------- */
+let ll = [];
+const llStage = document.getElementById('llStage');
+const llLog = document.getElementById('llLog');
+function llLogMsg(msg){
+  const d=document.createElement('div'); d.innerHTML=`<span class="t">&gt;</span> ${msg}`;
+  llLog.appendChild(d); llLog.scrollTop = llLog.scrollHeight;
+}
+function renderLL(){
+  if(ll.length===0){ llStage.innerHTML = '<span class="empty-note">list is empty — insert a value to begin</span>'; return; }
+  llStage.innerHTML = ll.map((v,i)=>{
+    const isHead = i===0;
+    return `<span class="node ${isHead?'head':''}">
+      <span class="box">${v}${isHead?'<small>HEAD</small>':''}</span>
+      ${i<ll.length-1 ? '<span class="arrow">&rarr;</span>' : '<span class="arrow">&rarr; NULL</span>'}
+    </span>`;
+  }).join('');
+}
+function llInsertHead(){
+  const v = document.getElementById('llValue').value; if(v==='') return;
+  ll.unshift(v); renderLL(); llLogMsg(`insertAtHead(${v}) — new head node created, points to old head`); logMain(`Linked List: inserted ${v} at head`);
+}
+function llInsertTail(){
+  const v = document.getElementById('llValue').value; if(v==='') return;
+  ll.push(v); renderLL(); llLogMsg(`insertAtTail(${v}) — traversed to last node, linked new node`); logMain(`Linked List: inserted ${v} at tail`);
+}
+function llDeleteHead(){
+  if(ll.length===0) return llLogMsg('deleteHead() skipped — list already empty');
+  const removed = ll.shift(); renderLL(); llLogMsg(`deleteHead() — removed ${removed}, head pointer moved forward`); logMain(`Linked List: deleted head (${removed})`);
+}
+function llDeleteTail(){
+  if(ll.length===0) return llLogMsg('deleteTail() skipped — list already empty');
+  const removed = ll.pop(); renderLL(); llLogMsg(`deleteTail() — traversed to second-last node, set next = NULL, removed ${removed}`); logMain(`Linked List: deleted tail (${removed})`);
+}
+function llClear(){ ll=[]; renderLL(); llLogMsg('list cleared'); }
+
+/* ---------- Stack ---------- */
+let stack = [];
+const stStage = document.getElementById('stStage');
+function renderStack(){
+  if(stack.length===0){ stStage.innerHTML='<span class="empty-note">stack is empty</span>'; document.getElementById('stTop').textContent='—'; return; }
+  stStage.innerHTML = stack.map(v=>`<div class="stack-bar">${v}</div>`).join('');
+  document.getElementById('stTop').textContent = stack[stack.length-1];
+}
+function stPush(){
+  const v = document.getElementById('stValue').value; if(v==='') return;
+  stack.push(v); renderStack(); logMain(`Stack: push(${v}) → top is now ${v}`);
+}
+function stPop(){
+  if(stack.length===0) return logMain('Stack: pop() attempted on empty stack — underflow!');
+  const removed = stack.pop(); renderStack(); logMain(`Stack: pop() → removed ${removed}`);
+}
+function stClear(){ stack=[]; renderStack(); logMain('Stack: cleared'); }
+
+/* ---------- Queue ---------- */
+let queue = [];
+const qStage = document.getElementById('qStage');
+function renderQueue(){
+  if(queue.length===0){ qStage.innerHTML='<span class="empty-note">queue is empty</span>'; document.getElementById('qFront').textContent='—'; document.getElementById('qRear').textContent='—'; return; }
+  qStage.innerHTML = queue.map(v=>`<div class="queue-item">${v}</div>`).join('<span style="color:var(--dim)">→</span>');
+  document.getElementById('qFront').textContent = queue[0];
+  document.getElementById('qRear').textContent = queue[queue.length-1];
+}
+function qEnqueue(){
+  const v = document.getElementById('qValue').value; if(v==='') return;
+  queue.push(v); renderQueue(); logMain(`Queue: enqueue(${v}) → rear is now ${v}`);
+}
+function qDequeue(){
+  if(queue.length===0) return logMain('Queue: dequeue() attempted on empty queue — underflow!');
+  const removed = queue.shift(); renderQueue(); logMain(`Queue: dequeue() → removed ${removed} from front`);
+}
+function qClear(){ queue=[]; renderQueue(); logMain('Queue: cleared'); }
+
+renderLL(); renderStack(); renderQueue();
+logMain('structure yard ready — try inserting into the linked list above.');
+</script>
+</body>
+</html>

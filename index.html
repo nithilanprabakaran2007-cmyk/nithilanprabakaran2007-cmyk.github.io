@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Semester III Project / Case Studies — AI & DS</title>
+<style>
+  :root {
+    --bg: #09090b;
+    --card: #18181b;
+    --border: #27272a;
+    --text: #e4e4e7;
+    --muted: #a1a1aa;
+    --mono: "Courier New", monospace;
+  }
+  
+  body { 
+    background: var(--bg); 
+    color: var(--text); 
+    font-family: 'Segoe UI', system-ui, sans-serif; 
+    margin: 0; 
+    padding: 0; 
+  }
+  
+  /* The Header */
+  header { 
+    text-align: center; 
+    padding: 80px 20px 50px; 
+    border-bottom: 1px solid var(--border);
+    background: radial-gradient(circle at top, rgba(255,255,255,0.03), transparent 60%);
+  }
+  
+  h1 { 
+    font-size: clamp(32px, 5vw, 48px); 
+    margin: 0 0 12px; 
+    letter-spacing: -0.02em; 
+  }
+  
+  p.subtitle { 
+    color: var(--muted); 
+    max-width: 600px; 
+    margin: 0 auto; 
+    line-height: 1.6; 
+    font-size: 16px;
+  }
+
+  /* The Bento Grid */
+  .container { 
+    max-width: 1000px; 
+    margin: 50px auto 100px; 
+    padding: 0 20px; 
+  }
+  
+  .grid { 
+    display: grid; 
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); 
+    gap: 24px; 
+  }
+  
+  /* The Cards */
+  .card { 
+    background: var(--card); 
+    border: 1px solid var(--border); 
+    border-radius: 12px; 
+    padding: 30px; 
+    text-decoration: none; 
+    color: inherit; 
+    transition: all 0.3s ease; 
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+  
+  .card:hover { 
+    transform: translateY(-5px); 
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+  }
+
+  .tag { 
+    font-family: var(--mono); 
+    font-size: 12px; 
+    padding: 5px 10px; 
+    border-radius: 4px; 
+    font-weight: bold; 
+    margin-bottom: 20px; 
+    display: inline-block; 
+    align-self: flex-start;
+  }
+  
+  .card h2 { 
+    margin: 0 0 10px; 
+    font-size: 22px; 
+    letter-spacing: -0.01em;
+  }
+  
+  .card p { 
+    color: var(--muted); 
+    font-size: 14px; 
+    line-height: 1.6; 
+    margin: 0; 
+  }
+
+  /* Subject-Specific Branding (Matches your individual pages) */
+  /* OS -> Terminal Green */
+  .tag.os { color: #5df786; background: rgba(93,247,134,0.1); border: 1px solid rgba(93,247,134,0.3); }
+  .card:hover.os-card { border-color: #5df786; }
+
+  /* Java -> Coffee */
+  .tag.java { color: #c98a4b; background: rgba(201,138,75,0.1); border: 1px solid rgba(201,138,75,0.3); }
+  .card:hover.java-card { border-color: #c98a4b; }
+
+  /* Data Structures -> Cyan */
+  .tag.ds { color: #5fd3c4; background: rgba(95,211,196,0.1); border: 1px solid rgba(95,211,196,0.3); }
+  .card:hover.ds-card { border-color: #5fd3c4; }
+
+  /* EDA -> Rust/Amber */
+  .tag.eda { color: #a4432c; background: rgba(164,67,44,0.1); border: 1px solid rgba(164,67,44,0.3); }
+  .card:hover.eda-card { border-color: #a4432c; }
+  /* The Watermark (Brighter) */
+  .watermark {
+    position: fixed;
+    bottom: 30px;
+    right: 20px;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-family: var(--mono);
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.20); /* Increased from 0.05 to 0.20 */
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    pointer-events: none;
+    user-select: none;
+    z-index: 100;
+  }
+</style>
+</head>
+<body>
+
+  <header>
+    <h1>Semester III Project / Case Studies — AI & DS</h1>
+    <p class="subtitle">A collection of interactive technical case studies built for the B.Tech AI & DS curriculum at Sri Muthukumaran Institute of Technology.</p>
+  </header>
+
+  <div class="container">
+    <div class="grid">
+      
+      <!-- OS Card -->
+      <a href="OS_CaseStudy.html" class="card os-card">
+        <span class="tag os">CS25C11</span>
+        <h2>Operating Systems</h2>
+        <p>A terminal-flavoured walkthrough of process lifecycles, PCB generation, and live CPU scheduling algorithms.</p>
+      </a>
+
+      <!-- Java Card -->
+      <a href="Java_CaseStudy.html" class="card java-card">
+        <span class="tag java">CS25C09</span>
+        <h2>Java Programming</h2>
+        <p>A multithreaded, exception-safe Library Management System demonstrating core OOP principles and inheritance.</p>
+      </a>
+
+      <!-- Data Structures Card -->
+      <a href="DataStructures_CaseStudy.html" class="card ds-card">
+        <span class="tag ds">CS25C08</span>
+        <h2>Data Structures</h2>
+        <p>An interactive DOM simulator mapping out Singly Linked Lists, Stacks (LIFO), and Queues (FIFO).</p>
+      </a>
+
+      <!-- EDA Card -->
+      <a href="EDA_CaseStudy.html" class="card eda-card">
+        <span class="tag eda">AD25C01</span>
+        <h2>Exploratory Data Analysis</h2>
+        <p>A live lab notebook environment for data wrangling, missing value imputation, and dynamic IQR outlier capping.</p>
+      </a>
+
+    </div>
+  </div>
+<div class="watermark">Developed by Nithilan</div>
+</body>
+</html>

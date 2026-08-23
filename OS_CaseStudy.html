@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>/proc/case-study — Operating Systems</title>
+<style>
+    
+:root {
+    --green-dim: #2f8a4c;
+    --amber: #f7c948;
+    --red: #ff6b5e;
+    --bg: #080b08;
+    --panel: #0f150f;
+    --line: #1f2e20;
+    --green: #5df786;
+    --dim: #6f9078;
+    --text: #d3f5da;
+    --mono: 'Courier New', monospace;
+  }
+
+  body {
+    margin: 0; 
+    background: var(--bg); 
+    color: var(--text); 
+    font-family: var(--mono);
+  }
+  .os-grid { 
+    display: grid; 
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); 
+    gap: 10px; 
+    margin: 14px 0; 
+  }
+  .os-card { 
+    border: 1px solid var(--line); 
+    border-radius: 6px; 
+    padding: 12px; 
+    cursor: pointer; 
+  }
+  .os-card:hover { 
+    border-color: var(--green); 
+    background: rgba(93, 247, 134, 0.06); 
+  }
+  button { 
+    background: var(--green); 
+    border: none; 
+    color: #04130a; 
+    font-family: var(--mono); 
+    font-weight: 700; 
+    padding: 8px 14px; 
+    border-radius: 5px; 
+    cursor: pointer; 
+  }
+  button:hover { filter: brightness(1.1); }
+  
+  .pcb-table { 
+    width: 100%; 
+    border-collapse: collapse; 
+    font-size: 13px; 
+    margin-top: 14px;
+  }
+  .pcb-table td, .pcb-table th { 
+    border: 1px solid var(--line); 
+    padding: 7px 10px; 
+    text-align: left; 
+  }
+  .pcb-table th { 
+    color: #f7c948; 
+    background: #04130a; 
+  }
+  /* State diagram circles */
+  .fsm { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; padding: 20px 0; }
+  .state {
+    border: 2px solid var(--green-dim); 
+    border-radius: 50%; 
+    width: 96px; height: 96px; 
+    display: flex; align-items: center; justify-content: center;
+    text-align: center; font-size: 12.5px; color: var(--dim); transition: .2s;
+  }
+  .state.active { 
+    border-color: var(--green); color: var(--green); 
+    box-shadow: 0 0 14px rgba(93,247,134,0.3); 
+  }
+  .fsm-arrow { align-self: center; color: var(--dim); font-size: 20px; }
+  
+  /* Button variations & Terminal Log */
+  button.alt { background: var(--amber); }
+  button.warn { background: var(--red); }
+  button.ghost { background: transparent; border: 1px solid var(--line); color: var(--text); }
+  
+  .log { 
+    background: #04130a; border: 1px solid var(--line); border-radius: 6px; 
+    padding: 10px 12px; font-size: 12px; max-height: 160px; overflow-y: auto; color: #9fe9b0;
+    margin-top: 14px;
+  }
+  /* Scheduling Simulator Styles */
+  .gantt { 
+    display: flex; margin: 16px 0; border: 1px solid var(--line); 
+    border-radius: 6px; overflow: hidden; 
+  }
+  .gantt div { 
+    padding: 10px 0; text-align: center; font-size: 12px; 
+    border-right: 1px solid var(--bg); color: #04130a; font-weight: 700; 
+  }
+  table.simple { 
+    width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; 
+  }
+  table.simple td, table.simple th { 
+    border: 1px solid var(--line); padding: 6px 9px; text-align: left;
+  }
+  table.simple th { 
+    color: var(--amber); background: #04130a; 
+  }
+</style>
+</head>
+<body>
+<header style="padding: 50px 8vw 32px; border-bottom: 1px solid var(--line);">
+  <div style="color: var(--dim); font-size: 13px;">$ whoami --process-lifecycle</div>
+  <h1 style="color: var(--green);">/proc/case-study</h1>
+  <p style="color: var(--dim); max-width: 640px; line-height: 1.6;">
+    A terminal-flavoured walkthrough of what an OS actually manages.
+  </p>
+</header>
+<main>
+  <section style="margin-top: 56px;">
+    <h2 style="font-size: 20px;">Basics of Operating Systems</h2>
+    
+    <div style="background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 20px;">
+      <h3 style="color: var(--green); margin-top: 0;"># types of operating systems</h3>
+      <p style="color: var(--dim); font-size: 13px;">Click a type to see where it's actually used.</p>
+      
+      <!-- This empty div is where our JavaScript will inject the cards -->
+      <div class="os-grid" id="osGrid"></div>
+      
+      <!-- This hidden div will show the details when a card is clicked -->
+      <div id="osDetail" style="display: none; margin-top: 12px; font-size: 13px; border-top: 1px dashed var(--line); padding-top: 12px;"></div>
+    </div>
+  </section>
+  <section style="margin-top: 56px;">
+    <h2 style="font-size: 20px;">System Calls &amp; Process Management</h2>
+
+    <div style="background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 20px;">
+      <h3 style="color: var(--green); margin-top: 0;"># process control block (PCB)</h3>
+      <p style="color: var(--dim); font-size: 13px;">Every process the OS manages is represented internally by a PCB. Click "spawn" to generate one.</p>
+      
+      <div>
+        <button onclick="spawnPCB()">Spawn a process</button>
+      </div>
+      <table class="pcb-table" id="pcbTable"></table>
+      <div style="background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 20px; margin-top: 20px;">
+      <h3 style="color: var(--green); margin-top: 0;"># process state transitions</h3>
+      <p style="color: var(--dim); font-size: 13px;">Step it forward and watch which system call or scheduling event triggers each move.</p>
+      
+      <!-- The visual circles -->
+      <div class="fsm">
+        <div class="state" id="s-new">NEW</div>
+        <div class="fsm-arrow">→</div>
+        <div class="state" id="s-ready">READY</div>
+        <div class="fsm-arrow">⇄</div>
+        <div class="state" id="s-running">RUNNING</div>
+        <div class="fsm-arrow">→</div>
+        <div class="state" id="s-terminated">TERMINATED</div>
+      </div>
+      
+      <div style="text-align:center; margin-bottom:14px; color:var(--dim); font-size:12px;">
+        RUNNING can also drop to <b style="color:var(--amber)">WAITING</b> on an I/O system call.
+      </div>
+      
+      <!-- The control buttons -->
+      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+        <button onclick="stepFSM('admit')">admit()</button>
+        <button onclick="stepFSM('dispatch')">dispatch()</button>
+        <button class="alt" onclick="stepFSM('io')">I/O request</button>
+        <button class="alt" onclick="stepFSM('iodone')">I/O complete</button>
+        <button class="warn" onclick="stepFSM('exit')">exit()</button>
+        <button class="ghost" onclick="stepFSM('reset')">reset</button>
+      </div>
+      
+      <!-- The terminal log output -->
+      <div class="log" id="fsmLog"></div>
+    </div>
+    <div style="background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 20px; margin-top: 20px;">
+      <h3 style="color: var(--green); margin-top: 0;"># CPU scheduling simulator — FCFS vs Round Robin</h3>
+      <p style="color: var(--dim); font-size: 13px;">Same three processes, two scheduling policies. Watch how the Gantt chart and average waiting time change.</p>
+      
+      <!-- The dummy data table -->
+      <table class="simple">
+        <tr><th>Process</th><th>Arrival</th><th>Burst</th></tr>
+        <tr><td>P1</td><td>0</td><td>6</td></tr>
+        <tr><td>P2</td><td>1</td><td>3</td></tr>
+        <tr><td>P3</td><td>2</td><td>5</td></tr>
+      </table>
+      
+      <!-- The control buttons -->
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px;">
+        <button onclick="runSchedule('fcfs')">Run FCFS</button>
+        <button class="alt" onclick="runSchedule('rr')">Run Round Robin (q=2)</button>
+      </div>
+      
+      <!-- Where the colored chart and final stats will appear -->
+      <div class="gantt" id="gantt"></div>
+      <div id="schedStats" style="font-size: 13px; color: var(--dim);"></div>
+    </div>
+    </div>
+  </section>
+</main>
+<script>
+  // We store our OS data in an array
+ const osTypes = [
+    {name:"Batch OS", ex:"Old mainframe payroll runs", detail:"Jobs are collected and executed in batches with no user interaction during execution — high throughput, but a bug means waiting for the next run to find out."},
+    {name:"Time-Sharing OS", ex:"Multi-user Linux servers", detail:"The CPU rapidly switches between users' processes so each feels like they have the machine to themselves. Uses preemptive scheduling with tiny time slices."},
+    {name:"Real-Time OS", ex:"Airbag controllers, industrial robots", detail:"Correctness depends on meeting strict deadlines, not just producing the right answer. Hard RTOS misses = system failure; soft RTOS misses = degraded quality."},
+    {name:"Distributed OS", ex:"Google's data-centre clusters", detail:"Manages a group of independent computers so they appear to users as a single coherent system, coordinating resources across machines."},
+    {name:"Mobile OS", ex:"Android, iOS", detail:"Optimised for battery life, touch input, and running many sandboxed apps safely on constrained hardware."},
+    {name:"Network OS", ex:"Windows Server, Novell", detail:"Provides services like file sharing and authentication to multiple computers over a network, with each machine still running its own local OS."}
+  ];
+
+
+  // We grab the empty grid container from our HTML
+  const grid = document.getElementById('osGrid');
+
+  // We loop through our data to build the cards
+  osTypes.forEach((t) => {
+    const div = document.createElement('div');
+    div.className = 'os-card';
+    div.innerHTML = `<b style="display:block; font-size:13px; color:var(--text);">${t.name}</b><span style="font-size:11.5px; color:var(--dim);">${t.ex}</span>`;
+    
+    // We add an event so it shows details when clicked
+    div.onclick = () => {
+      const detailBox = document.getElementById('osDetail');
+      detailBox.style.display = 'block';
+      detailBox.innerHTML = `<b style="color:var(--green)">${t.name}:</b> ${t.detail}`;
+    };
+    
+    grid.appendChild(div);
+  });
+  let pid = 100;
+  
+  function spawnPCB() {
+    pid++;
+    const states = ['NEW','READY','RUNNING','WAITING'];
+    const state = states[Math.floor(Math.random() * states.length)];
+    const rows = document.getElementById('pcbTable');
+    
+    // Create the table headers if they don't exist yet
+    if (!rows.dataset.init) {
+      rows.innerHTML = '<tr><th>PID</th><th>State</th><th>Program Counter</th><th>Priority</th><th>Memory Base</th><th>Open Files</th></tr>';
+      rows.dataset.init = '1';
+    }
+    
+    // Add a new row with randomized fake data
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${pid}</td><td>${state}</td><td>0x${(Math.random()*0xFFFF|0).toString(16)}</td><td>${Math.floor(Math.random()*10)}</td><td>0x${(Math.random()*0xFFF|0).toString(16)}000</td><td>${Math.floor(Math.random()*4)}</td>`;
+    rows.appendChild(tr);
+  }
+  /* ---------- FSM (Finite State Machine) Logic ---------- */
+  let fsmState = 'new';
+  const fsmLog = document.getElementById('fsmLog');
+  
+  // Helper function to print messages to our fake terminal log
+  function fsmLogMsg(m) { 
+    const d = document.createElement('div'); 
+    d.textContent = '> ' + m; 
+    fsmLog.appendChild(d); 
+    fsmLog.scrollTop = fsmLog.scrollHeight; 
+  }
+  
+  // Function to highlight the correct circle based on the current state
+  function paintFSM() {
+    // First, remove the glow from all circles
+    ['new','ready','running','terminated'].forEach(s => document.getElementById('s-'+s).classList.remove('active'));
+    
+    // Map the current state to the correct circle ID, then add the glow
+    const map = {new:'s-new', ready:'s-ready', running:'s-running', waiting:'s-running', terminated:'s-terminated'};
+    
+    if (fsmState === 'waiting') {
+      document.getElementById('s-running').classList.add('active');
+    } else {
+      document.getElementById(map[fsmState]).classList.add('active');
+    }
+  }
+  
+  // Function triggered by clicking the buttons
+  function stepFSM(action) {
+    if (action === 'reset') { fsmState = 'new'; fsmLog.innerHTML = ''; fsmLogMsg('process reset to NEW'); paintFSM(); return; }
+    
+    // The rules for moving between states
+    if (action === 'admit' && fsmState === 'new') { fsmState = 'ready'; fsmLogMsg('admit() — long-term scheduler moves process NEW → READY'); }
+    else if (action === 'dispatch' && fsmState === 'ready') { fsmState = 'running'; fsmLogMsg('dispatch() — short-term scheduler grants CPU, READY → RUNNING'); }
+    else if (action === 'io' && fsmState === 'running') { fsmState = 'waiting'; fsmLogMsg('I/O system call issued — RUNNING → WAITING (blocked on I/O)'); }
+    else if (action === 'iodone' && fsmState === 'waiting') { fsmState = 'ready'; fsmLogMsg('I/O completion interrupt — WAITING → READY'); }
+    else if (action === 'exit' && fsmState === 'running') { fsmState = 'terminated'; fsmLogMsg('exit() system call — RUNNING → TERMINATED, PCB deallocated'); }
+    else { fsmLogMsg(`invalid transition: "${action}" not allowed from state ${fsmState.toUpperCase()}`); }
+    
+    paintFSM();
+  }
+  
+  // Run this once when the page loads to light up the 'NEW' circle
+  paintFSM();
+  /* ---------- Scheduling Simulator Logic ---------- */
+  const procs = [ {name:'P1', arrival:0, burst:6}, {name:'P2', arrival:1, burst:3}, {name:'P3', arrival:2, burst:5} ];
+  const colors = {P1:'#5df786', P2:'#f7c948', P3:'#7fb8ff'};
+
+  function runSchedule(mode) {
+    const gantt = document.getElementById('gantt');
+    gantt.innerHTML = ''; 
+    let segments = [];
+    const completion = {};
+    
+    if (mode === 'fcfs') {
+      let time = 0;
+      const sorted = [...procs].sort((a,b) => a.arrival - b.arrival);
+      sorted.forEach(p => {
+        const start = Math.max(time, p.arrival);
+        const end = start + p.burst;
+        segments.push({name: p.name, start, end});
+        completion[p.name] = end;
+        time = end;
+      });
+      renderGantt(segments);
+      renderStats(completion);
+    } else {
+      // Round Robin Logic
+      const q = 2;
+      let time = 0;
+      let remaining = procs.map(p => ({...p, rem: p.burst}));
+      let queue = [];
+      let arrived = new Set();
+      
+      while (remaining.some(p => p.rem > 0)) {
+        remaining.forEach(p => { if (p.arrival <= time && !arrived.has(p.name)) { queue.push(p); arrived.add(p.name); } });
+        if (queue.length === 0) { time++; continue; }
+        
+        const p = queue.shift();
+        const run = Math.min(q, p.rem);
+        segments.push({name: p.name, start: time, end: time + run});
+        time += run; 
+        p.rem -= run;
+        
+        remaining.forEach(r => { if (r.arrival <= time && !arrived.has(r.name)) { queue.push(r); arrived.add(r.name); } });
+        if (p.rem > 0) queue.push(p);
+        else completion[p.name] = time;
+      }
+      renderGantt(segments);
+      renderStats(completion);
+    }
+  }
+
+  // Draw the colored blocks
+  function renderGantt(segments) {
+    const gantt = document.getElementById('gantt');
+    const total = segments[segments.length-1].end;
+    segments.forEach(s => {
+      const div = document.createElement('div');
+      const width = ((s.end - s.start) / total * 100);
+      div.style.width = width + '%';
+      div.style.background = colors[s.name];
+      div.textContent = s.name;
+      gantt.appendChild(div);
+    });
+  }
+
+  // Calculate turnaround and waiting times
+  function renderStats(completion) {
+    let html = '<table class="simple" style="margin-top:14px;"><tr><th>Process</th><th>Arrival</th><th>Burst</th><th>Completion</th><th>Turnaround</th><th>Waiting</th></tr>';
+    let totalWait = 0;
+    
+    procs.forEach(p => {
+      const ct = completion[p.name];
+      const ta = ct - p.arrival;
+      const wt = ta - p.burst;
+      totalWait += wt;
+      html += `<tr><td>${p.name}</td><td>${p.arrival}</td><td>${p.burst}</td><td>${ct}</td><td>${ta}</td><td>${wt}</td></tr>`;
+    });
+    
+    html += `</table><p>Average waiting time: <b style="color:var(--green)">${(totalWait/procs.length).toFixed(2)}</b></p>`;
+    document.getElementById('schedStats').innerHTML = html;
+  }
+</script>
+</body>
+</html>

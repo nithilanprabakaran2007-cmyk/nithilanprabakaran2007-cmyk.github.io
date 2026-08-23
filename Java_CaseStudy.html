@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Library Ledger — Java Case Study</title>
+<style>
+  :root {
+    --bg: #2b1b12;
+    --panel: #3a2618;
+    --panel2: #241408;
+    --line: #5a3d26;
+    --coffee: #c98a4b;
+    --cream: #f2e2c8;
+    --leaf: #8fae5d;
+    --red: #d1684f;
+    --mono: 'Courier New', monospace;
+  }
+
+  body { 
+    margin: 0; 
+    background: var(--bg); 
+    color: var(--cream); 
+    font-family: Georgia, serif; 
+  }
+
+  header { 
+    padding: 56px 8vw 36px; 
+    border-bottom: 2px solid var(--line); 
+    background: radial-gradient(circle at 90% 0%, rgba(201,138,75,0.12), transparent 45%);
+  }
+
+  h1 { font-size: clamp(30px, 4.6vw, 50px); margin: 18px 0 12px; }
+  h1 em { font-style: normal; color: var(--leaf); border-bottom: 3px solid var(--coffee); }
+  
+  p.lede { max-width: 660px; color: #e8d4b0; font-size: 16.5px; line-height: 1.6; }
+  
+  main { max-width: 1140px; margin: 0 auto; padding: 10px 8vw 100px; }
+  .unit { margin-top: 56px; }
+  .unit-head { display: flex; align-items: baseline; gap: 14px; border-bottom: 1px solid var(--line); padding-bottom: 10px; margin-bottom: 22px; }
+  
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 22px 24px; margin-bottom: 18px; }
+  .card h3 { margin-top: 0; color: var(--leaf); font-family: var(--mono); font-size: 15px; }
+  
+  pre { 
+    background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; 
+    padding: 14px 16px; overflow-x: auto; font-family: var(--mono); font-size: 12.8px; line-height: 1.55; color: #e9dcc3; 
+  }
+  
+  /* Syntax highlighting colors */
+  .kw { color: #e7a56b; } 
+  .type { color: #8fc6d6; } 
+  .str { color: #b8d68f; } 
+  .cm { color: #8a7360; font-style: italic; }
+  /* Concept Grid */
+  .concept-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 12px 0; }
+  .concept { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; font-family: var(--mono); font-size: 12.5px; }
+  .concept b { display: block; color: var(--coffee); margin-bottom: 3px; }
+
+  /* Unit 2 Styles: File tree, Buttons, Console */
+  .filetree { font-family: var(--mono); font-size: 13px; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 16px 20px; white-space: pre; color: #d8c6a4; }
+  .btnrow { display: flex; gap: 10px; flex-wrap: wrap; margin: 14px 0; }
+  select, input[type=number] { font-family: var(--mono); background: var(--panel2); color: var(--cream); border: 1px solid var(--line); border-radius: 5px; padding: 7px 9px; }
+  button { background: var(--leaf); color: #1b2410; border: none; padding: 9px 16px; border-radius: 5px; font-family: var(--mono); font-weight: 700; cursor: pointer; font-size: 13px; }
+  button.alt { background: var(--coffee); color: #241408; }
+  button:hover { filter: brightness(1.1); }
+  table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 13px; }
+  th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; }
+  th { background: var(--panel2); color: var(--coffee); }
+  .console { background: #160c05; border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; font-family: var(--mono); font-size: 12.5px; max-height: 220px; overflow-y: auto; color: #c9e6b0; margin-top: 12px;}
+  .console .err { color: var(--red); }
+  .console .ok { color: var(--leaf); }
+</style>
+</head>
+<body>
+
+  <!-- The Header Section -->
+  <header>
+    <span style="font-family: var(--mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--coffee); border: 1px solid var(--coffee); padding: 3px 10px; border-radius: 20px;">
+      Case Study · Java Programming
+    </span>
+    
+    <h1>The Library <em>Ledger</em></h1>
+    
+    <p class="lede">
+      A small Library Management System written in real, compilable Java — packaged, exception-safe, and multithreaded — documented here alongside a live browser simulation of the same logic.
+    </p>
+  </header>
+
+  <!-- The main content area where our code blocks will go -->
+  <main>
+    <section class="unit">
+      <div class="unit-head">
+        <span style="background:var(--coffee); color:#241408; font-family:var(--mono); font-weight:700; font-size:11px; padding:4px 10px; border-radius:3px;">UNIT 1</span>
+        <h2 style="margin:0; font-size:24px; font-family:Georgia,serif;">OOP foundations — classes, inheritance, overriding</h2>
+      </div>
+
+      <div class="card">
+        <h3>// the class hierarchy</h3>
+        <p>Every book in the system is a <code>Book</code>. An <code>EBook</code> <b>is-a</b> <code>Book</code> too, but behaves differently — it never runs out of copies. That difference is expressed entirely through <b>inheritance</b> and <b>method overriding</b>, not an if/else scattered through the codebase.</p>
+        
+        <pre><span class="kw">public class</span> <span class="type">Book</span> {
+    <span class="kw">protected</span> String title, author;
+    <span class="kw">protected int</span> totalCopies, availableCopies;
+
+    <span class="kw">public</span> Book(String title, String author, <span class="kw">int</span> totalCopies) { <span class="cm">// constructor</span>
+        <span class="kw">this</span>.title = title; <span class="kw">this</span>.totalCopies = totalCopies;
+        <span class="kw">this</span>.availableCopies = totalCopies;
+    }
+}
+
+<span class="kw">public class</span> <span class="type">EBook</span> <span class="kw">extends</span> <span class="type">Book</span> { <span class="cm">// inheritance</span>
+    <span class="kw">public</span> EBook(String title, String author, <span class="kw">double</span> sizeMB) {
+        <span class="kw">super</span>(title, author, Integer.MAX_VALUE); <span class="cm">// e-books never run out</span>
+    }
+    <span class="annotation">@Override</span>
+    <span class="kw">public boolean</span> hasCopyAvailable() { <span class="kw">return true</span>; } <span class="cm">// overridden</span>
+}</pre>
+      </div>
+      <!-- The OOP Identifiers -->
+      <div class="concept-grid">
+        <div class="concept"><b>Constructors</b>Book(title, author, copies) initialises state on creation</div>
+        <div class="concept"><b>Access specifiers</b>private static counter, protected fields for subclass access</div>
+        <div class="concept"><b>Inheritance</b>EBook extends Book</div>
+        <div class="concept"><b>Method overriding</b>describe() and hasCopyAvailable() redefined in EBook</div>
+        <div class="concept"><b>Static members</b>totalTitlesCreated shared across all Book objects</div>
+      </div>
+      
+    </section>
+    <!-- UNIT 2 -->
+    <section class="unit">
+      <div class="unit-head"><span style="background:var(--coffee); color:#241408; font-family:var(--mono); font-weight:700; font-size:11px; padding:4px 10px; border-radius:3px;">UNIT 2</span><h2 style="margin:0; font-size:24px; font-family:Georgia,serif;">Packages, custom exceptions &amp; multithreading</h2></div>
+  
+      <div class="card">
+        <h3>// package layout</h3>
+        <p>The project is split into packages the way a real, larger Java project would be — models, exceptions, and services kept apart instead of one giant file.</p>
+        <div class="filetree">library/
+  ├── Main.java
+  ├── model/
+  │   ├── Book.java
+  │   ├── EBook.java
+  │   └── Member.java
+  ├── exceptions/
+  │   ├── BookNotAvailableException.java
+  │   └── InvalidMemberException.java
+  └── service/
+      ├── LibraryOperations.java
+      ├── Library.java
+      └── OverdueChecker.java</div>
+      </div>
+  
+      <div class="card">
+        <h3><div class="card">
+        <h3>// a background thread</h3>
+        <p>An <code>OverdueChecker</code> runs on its own thread, sweeping for overdue books while the main program keeps handling borrow/return requests — a small, honest example of concurrency instead of a toy <code>sleep()</code> loop.</p>
+        <pre><span class="kw">public class</span> <span class="type">OverdueChecker</span> <span class="kw">extends</span> Thread {
+    <span class="annotation">@Override</span>
+    <span class="kw">public void</span> run() {
+        <span class="kw">for</span> (<span class="kw">int</span> i = 1; i <= sweeps; i++) {
+            System.out.println(<span class="str">"[OverdueChecker] sweep #" + i</span>);
+            Thread.sleep(<span class="str">300</span>);
+        }
+    }
+}
+<span class="cm">// in Main: checker.start(); ... checker.join();</span></pre>
+      </div>
+
+      <div class="card">
+        <h3>// how to run the real thing</h3>
+        <pre><span class="cm"># from the LibraryCaseStudy folder</span>
+javac -d bin $(find src -name "*.java")
+java -cp bin library.Main</pre>
+        <p style="font-size:13.5px; color:#c9ab7f;">Requires a JDK (8+). Compiles clean with <code>javac</code> — no external libraries.</p>
+      </div>
+    </h3>
+        <pre><span class="kw">public class</span> <span class="type">BookNotAvailableException</span> <span class="kw">extends</span> Exception {
+      <span class="kw">public</span> BookNotAvailableException(String message) { <span class="kw">super</span>(message); }
+  }
+  
+  <span class="cm">// thrown from Library.borrowBook() when a title has no copies left:</span>
+  <span class="kw">if</span> (book == <span class="kw">null</span> || !book.hasCopyAvailable()) {
+      <span class="kw">throw new</span> BookNotAvailableException(<span class="str">"\"" + title + "\" is not available right now."</span>);
+  }</pre>
+      </div>
+  
+      <div class="card">
+        <h3>// try it live — same logic, running as JavaScript in your browser</h3>
+        <p style="font-size:13.5px; color:#c9ab7f;">This mirrors <code>Library.borrowBook()</code>'s exception logic exactly, so you can demo the behaviour without a JDK installed.</p>
+        <div class="btnrow">
+          <select id="memberSel">
+            <option value="101">Member 101 — Aarav</option>
+            <option value="102">Member 102 — Diya</option>
+            <option value="999">Member 999 — (does not exist)</option>
+          </select>
+          <select id="titleSel">
+            <option value="algo">Introduction to Algorithms (2 copies)</option>
+            <option value="ebook">Effective Java (e-book, unlimited)</option>
+          </select>
+          <button onclick="borrow()">borrowBook()</button>
+          <button class="alt" onclick="resetSim()">reset catalogue</button>
+        </div>
+        <table>
+          <tr><th>Title</th><th>Available</th></tr>
+          <tr><td>Introduction to Algorithms</td><td id="algoStock">2 / 2</td></tr>
+          <tr><td>Effective Java (e-book)</td><td id="ebookStock">∞</td></tr>
+        </table>
+        <div class="console" id="console"></div>
+      </div>
+    </section>
+    
+  </main>
+<script>
+  let algoCopies = 2;
+  const validMembers = new Set([101,102]);
+  const consoleBox = document.getElementById('console');
+  
+  function printLine(msg, cls){
+    const d = document.createElement('div');
+    if(cls) d.className = cls;
+    d.textContent = '> ' + msg;
+    consoleBox.appendChild(d);
+    consoleBox.scrollTop = consoleBox.scrollHeight;
+  }
+  
+  function borrow(){
+    const member = parseInt(document.getElementById('memberSel').value);
+    const title = document.getElementById('titleSel').value;
+  
+    // Mirrors: if member == null -> throw InvalidMemberException
+    if(!validMembers.has(member)){
+      printLine(`[Caught] InvalidMemberException -> No member found with ID ${member}`, 'err');
+      return;
+    }
+    if(title==='ebook'){
+      // EBook.hasCopyAvailable() always returns true (overridden)
+      printLine(`borrowBook(${member}, "Effective Java") -> success (e-book, always available)`, 'ok');
+      return;
+    }
+    // Physical book: mirrors Library.borrowBook()
+    if(algoCopies <= 0){
+      printLine(`[Caught] BookNotAvailableException -> "Introduction to Algorithms" is not available right now.`, 'err');
+      return;
+    }
+    algoCopies--;
+    document.getElementById('algoStock').textContent = `${algoCopies} / 2`;
+    printLine(`borrowBook(${member}, "Introduction to Algorithms") -> success, ${algoCopies} copies left`, 'ok');
+  }
+  
+  function resetSim(){
+    algoCopies = 2;
+    document.getElementById('algoStock').textContent = '2 / 2';
+    consoleBox.innerHTML='';
+    printLine('catalogue reset.');
+  }
+  
+  printLine('simulation ready — try borrowing "Introduction to Algorithms" three times.');
+  </script>
+</body>
+</html>

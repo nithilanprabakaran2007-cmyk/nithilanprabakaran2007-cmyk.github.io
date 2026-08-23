@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Field Notes — EDA & Data Wrangling Case Study</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  :root{
+    --ink:#132019;
+    --paper:#f2ede1;
+    --panel:#fffdf8;
+    --moss:#3c5a48;
+    --moss-dark:#22352b;
+    --amber:#c98a2c;
+    --rust:#a4432c;
+    --line:#d8cfb8;
+    --mono: "Courier New", ui-monospace, monospace;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family: Georgia, 'Times New Roman', serif;
+    line-height:1.5;
+  }
+  header.hero{
+    padding:64px 8vw 40px;
+    border-bottom:3px solid var(--ink);
+    background:
+      repeating-linear-gradient(180deg, transparent 0 27px, rgba(60,90,72,0.06) 27px 28px);
+  }
+  .eyebrow{
+    font-family: var(--mono);
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    font-size:12px;
+    color:var(--moss);
+    border:1px solid var(--moss);
+    display:inline-block;
+    padding:3px 10px;
+    border-radius:2px;
+    margin-bottom:18px;
+  }
+  h1{
+    font-size:clamp(32px,5vw,58px);
+    margin:0 0 12px;
+    line-height:1.02;
+    letter-spacing:-0.01em;
+  }
+  h1 em{ color:var(--rust); font-style:normal; border-bottom:4px solid var(--amber); }
+  .lede{
+    max-width:640px;
+    font-size:18px;
+    color:#3a3a34;
+  }
+  .meta-row{
+    display:flex;
+    gap:28px;
+    margin-top:28px;
+    flex-wrap:wrap;
+    font-family:var(--mono);
+    font-size:13px;
+  }
+  .meta-row div span{ display:block; color:#7a7462; font-size:11px; text-transform:uppercase; letter-spacing:.08em;}
+  main{ padding: 10px 8vw 100px; max-width:1180px; margin:0 auto; }
+  .unit{
+    margin-top:56px;
+  }
+  .unit-head{
+    display:flex;
+    align-items:baseline;
+    gap:16px;
+    border-bottom:2px solid var(--ink);
+    padding-bottom:10px;
+    margin-bottom:22px;
+  }
+  .unit-tag{
+    font-family:var(--mono);
+    background:var(--moss-dark);
+    color:var(--paper);
+    padding:4px 10px;
+    font-size:12px;
+    border-radius:2px;
+  }
+  .unit-head h2{ margin:0; font-size:26px; }
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:22px 24px;
+    margin-bottom:20px;
+    box-shadow: 0 1px 0 rgba(0,0,0,0.03);
+  }
+  .card h3{ margin-top:0; font-size:17px; color:var(--moss-dark);}
+  .grid2{ display:grid; grid-template-columns:1fr 1fr; gap:20px;}
+  @media (max-width:820px){ .grid2{grid-template-columns:1fr;} }
+  table{ border-collapse:collapse; width:100%; font-family:var(--mono); font-size:13px;}
+  th,td{ border:1px solid var(--line); padding:6px 8px; text-align:left;}
+  th{ background:#eee6d3; }
+  tr.flag-missing td{ background:#fbe9e7;}
+  tr.flag-dup td{ background:#fff3d6;}
+  tr.flag-outlier td{ background:#e8f0e6; }
+  .btnrow{ display:flex; gap:10px; flex-wrap:wrap; margin:14px 0;}
+  button{
+    font-family:var(--mono);
+    background:var(--moss);
+    color:#fff;
+    border:none;
+    padding:9px 16px;
+    border-radius:4px;
+    cursor:pointer;
+    font-size:13px;
+    letter-spacing:.02em;
+  }
+  button.secondary{ background:transparent; color:var(--moss-dark); border:1px solid var(--moss-dark);}
+  button.warn{ background:var(--rust); }
+  button:hover{ filter:brightness(1.08); }
+  .stat{
+    display:flex; justify-content:space-between; font-family:var(--mono); font-size:13px; padding:4px 0; border-bottom:1px dashed var(--line);
+  }
+  .log{
+    font-family:var(--mono); font-size:12.5px; background:var(--moss-dark); color:#dff0e6;
+    padding:14px 16px; border-radius:6px; max-height:220px; overflow-y:auto;
+  }
+  .log div{ margin-bottom:4px; }
+  .log .tag{ color:var(--amber); }
+  .pill{ display:inline-block; font-family:var(--mono); font-size:11px; background:#eee6d3; border:1px solid var(--line); padding:2px 8px; border-radius:20px; margin-right:6px;}
+  footer{ text-align:center; padding:30px; font-family:var(--mono); font-size:12px; color:#8b8266; border-top:1px solid var(--line); }
+  canvas{ max-height:280px; }
+  select, input[type=number]{ font-family:var(--mono); padding:6px 8px; border:1px solid var(--line); border-radius:4px; }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <span class="eyebrow">Case Study · Exploratory Data Analysis</span>
+  <h1>Field notes from a <em>messy</em> gradebook.</h1>
+  <p class="lede">A working lab notebook on a 16-row student-performance dataset — walking through what EDA is for (Unit 1) and the wrangling moves that make raw data usable (Unit 2): missing values, duplicates, outliers, and binning.</p>
+  <div class="meta-row">
+    <div><span>Subject</span>AD25C01 · Exploratory Data Analysis</div>
+    <div><span>Units covered</span>Unit 1 — Introduction to EDA · Unit 2 — Data Wrangling</div>
+    <div><span>Dataset</span>16 students × 5 fields (synthetic)</div>
+  </div>
+</header>
+
+<main>
+
+  <!-- UNIT 1 -->
+  <section class="unit">
+    <div class="unit-head">
+      <span class="unit-tag">UNIT 1</span>
+      <h2>Introduction to EDA — knowing your data before you touch it</h2>
+    </div>
+    <div class="card">
+      <h3>The raw gradebook</h3>
+      <p>Before any cleaning, EDA starts with a plain inventory: how many rows, how many columns, what type is each column, and where the gaps are. This is the <code>.head()</code> / <code>.info()</code> / <code>.describe()</code> step in Pandas terms.</p>
+      <div id="rawTableWrap"></div>
+      <div class="btnrow">
+        <span class="pill" id="shapePill">shape: —</span>
+        <span class="pill" id="missingPill">missing cells: —</span>
+        <span class="pill" id="dupPill">duplicate rows: —</span>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3>Column types (facets of data)</h3>
+        <table id="dtypeTable"></table>
+      </div>
+      <div class="card">
+        <h3>Five-number summary (numeric columns)</h3>
+        <table id="summaryTable"></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- UNIT 2 -->
+  <section class="unit">
+    <div class="unit-head">
+      <span class="unit-tag">UNIT 2</span>
+      <h2>Data wrangling — cleaning it into something trustworthy</h2>
+    </div>
+
+    <div class="card">
+      <h3>1. Handling missing values</h3>
+      <p>Blank cells in <code>Internal</code> and <code>External</code> marks. Choose a fill strategy and apply it column-wise, the same decision you'd make with <code>fillna()</code> in Pandas.</p>
+      <div class="btnrow">
+        <select id="fillStrategy">
+          <option value="mean">Fill with mean</option>
+          <option value="median">Fill with median</option>
+          <option value="drop">Drop rows instead</option>
+        </select>
+        <button onclick="applyMissingFix()">Apply</button>
+        <button class="secondary" onclick="resetData()">Reset dataset</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>2. Duplicate rows</h3>
+      <p>Row 9 is a re-entered duplicate of Row 3 — a common copy-paste artifact in shared spreadsheets.</p>
+      <div class="btnrow">
+        <button onclick="dedupeRows()">Remove duplicates</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>3. Outliers (IQR method)</h3>
+      <p>Using <code>Q1 − 1.5×IQR</code> and <code>Q3 + 1.5×IQR</code> on <code>External</code> marks to flag values that don't belong — like the "128" that snuck in past the 100-mark ceiling.</p>
+      <div class="btnrow">
+        <button onclick="flagOutliers()">Detect outliers</button>
+        <button class="warn" onclick="capOutliers()">Cap to IQR bounds</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>4. Binning</h3>
+      <p>Discretising <code>Total</code> marks into grade bands — equal-width binning, the same idea as <code>pd.cut()</code>.</p>
+      <div class="btnrow">
+        <button onclick="binTotals()">Bin into Low / Medium / High</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Working table</h3>
+      <div id="liveTableWrap"></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>Distribution of total marks</h3>
+        <canvas id="histChart"></canvas>
+      </div>
+      <div class="card">
+        <h3>Wrangling log</h3>
+        <div class="log" id="log"></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>Case study built for AD25C01 · Exploratory Data Analysis — Semester III, B.Tech AI &amp; DS · Anna University R2025</footer>
+
+<script>
+const RAW = [
+ {id:1,name:"Aarav",attendance:92,internal:38,external:81},
+ {id:2,name:"Diya",attendance:78,internal:29,external:64},
+ {id:3,name:"Kabir",attendance:85,internal:33,external:null},
+ {id:4,name:"Meera",attendance:60,internal:null,external:55},
+ {id:5,name:"Rehan",attendance:95,internal:40,external:88},
+ {id:6,name:"Sara",attendance:70,internal:25,external:58},
+ {id:7,name:"Vihaan",attendance:88,internal:36,external:79},
+ {id:8,name:"Anaya",attendance:55,internal:18,external:40},
+ {id:9,name:"Kabir",attendance:85,internal:33,external:null},
+ {id:10,name:"Ishaan",attendance:91,internal:39,external:128},
+ {id:11,name:"Priya",attendance:82,internal:31,external:70},
+ {id:12,name:"Rohan",attendance:64,internal:22,external:null},
+ {id:13,name:"Tara",attendance:97,internal:40,external:92},
+ {id:14,name:"Yash",attendance:73,internal:27,external:60},
+ {id:15,name:"Zoya",attendance:80,internal:30,external:66},
+ {id:16,name:"Nikhil",attendance:68,internal:24,external:50}
+];
+
+let data = JSON.parse(JSON.stringify(RAW));
+let chart;
+const logBox = document.getElementById('log');
+
+function log(msg){
+  const d = document.createElement('div');
+  d.innerHTML = `<span class="tag">&gt;</span> ${msg}`;
+  logBox.appendChild(d);
+  logBox.scrollTop = logBox.scrollHeight;
+}
+
+function renderRaw(){
+  const rows = RAW.map(r=>{
+    const missing = r.internal===null || r.external===null;
+    const dup = RAW.filter(x=>x.name===r.name && x.attendance===r.attendance).length>1 && r.id>3 && r.name==="Kabir";
+    return `<tr class="${missing?'flag-missing':''} ${dup?'flag-dup':''}">
+      <td>${r.id}</td><td>${r.name}</td><td>${r.attendance}</td>
+      <td>${r.internal===null?'<em>NaN</em>':r.internal}</td>
+      <td>${r.external===null?'<em>NaN</em>':r.external}</td></tr>`;
+  }).join('');
+  document.getElementById('rawTableWrap').innerHTML =
+    `<table><tr><th>ID</th><th>Name</th><th>Attendance %</th><th>Internal (40)</th><th>External (100)</th></tr>${rows}</table>`;
+
+  const missingCells = RAW.filter(r=>r.internal===null||r.external===null).length;
+  document.getElementById('shapePill').textContent = `shape: (${RAW.length}, 5)`;
+  document.getElementById('missingPill').textContent = `missing cells: ${missingCells}`;
+  document.getElementById('dupPill').textContent = `duplicate rows: 1`;
+
+  document.getElementById('dtypeTable').innerHTML = `
+    <tr><th>Column</th><th>Type</th><th>Kind</th></tr>
+    <tr><td>id</td><td>int64</td><td>identifier</td></tr>
+    <tr><td>name</td><td>object</td><td>categorical (nominal)</td></tr>
+    <tr><td>attendance</td><td>float64</td><td>numeric (continuous)</td></tr>
+    <tr><td>internal</td><td>float64</td><td>numeric (discrete)</td></tr>
+    <tr><td>external</td><td>float64</td><td>numeric (discrete)</td></tr>`;
+
+  function stats(arr){
+    const vals = arr.filter(v=>v!==null).sort((a,b)=>a-b);
+    const q = p => vals[Math.floor(p*(vals.length-1))];
+    const mean = (vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(1);
+    return {min:vals[0], q1:q(0.25), median:q(0.5), q3:q(0.75), max:vals[vals.length-1], mean};
+  }
+  const att = stats(RAW.map(r=>r.attendance));
+  const ext = stats(RAW.map(r=>r.external));
+  document.getElementById('summaryTable').innerHTML = `
+    <tr><th>Stat</th><th>Attendance</th><th>External</th></tr>
+    <tr><td>mean</td><td>${att.mean}</td><td>${ext.mean}</td></tr>
+    <tr><td>min</td><td>${att.min}</td><td>${ext.min}</td></tr>
+    <tr><td>Q1</td><td>${att.q1}</td><td>${ext.q1}</td></tr>
+    <tr><td>median</td><td>${att.median}</td><td>${ext.median}</td></tr>
+    <tr><td>Q3</td><td>${att.q3}</td><td>${ext.q3}</td></tr>
+    <tr><td>max</td><td>${att.max}</td><td>${ext.max}</td></tr>`;
+}
+
+function renderLive(){
+  const rows = data.map(r=>{
+    const total = (r.internal ?? 0) + (r.external ?? 0);
+    return `<tr class="${r._outlier?'flag-outlier':''}">
+      <td>${r.id}</td><td>${r.name}</td><td>${r.attendance}</td>
+      <td>${r.internal===null?'—':r.internal}</td>
+      <td>${r.external===null?'—':r.external}</td>
+      <td>${r.internal!==null&&r.external!==null?total:'—'}</td>
+      <td>${r.band||'—'}</td></tr>`;
+  }).join('');
+  document.getElementById('liveTableWrap').innerHTML =
+    `<table><tr><th>ID</th><th>Name</th><th>Attendance</th><th>Internal</th><th>External</th><th>Total</th><th>Band</th></tr>${rows}</table>`;
+  drawChart();
+}
+
+function drawChart(){
+  const totals = data.filter(r=>r.internal!==null && r.external!==null).map(r=>r.internal+r.external);
+  const buckets = {"0-40":0,"41-70":0,"71-100":0,"101-140":0};
+  totals.forEach(t=>{
+    if(t<=40) buckets["0-40"]++;
+    else if(t<=70) buckets["41-70"]++;
+    else if(t<=100) buckets["71-100"]++;
+    else buckets["101-140"]++;
+  });
+  const ctx = document.getElementById('histChart');
+  if(chart) chart.destroy();
+  chart = new Chart(ctx, {
+    type:'bar',
+    data:{ labels:Object.keys(buckets), datasets:[{label:'Students', data:Object.values(buckets), backgroundColor:'#3c5a48'}]},
+    options:{ plugins:{legend:{display:false}}, scales:{y:{beginAtZero:true, ticks:{stepSize:1}}}}
+  });
+}
+
+function applyMissingFix(){
+  const strat = document.getElementById('fillStrategy').value;
+  ['internal','external'].forEach(col=>{
+    const vals = data.map(r=>r[col]).filter(v=>v!==null).sort((a,b)=>a-b);
+    const mean = vals.reduce((a,b)=>a+b,0)/vals.length;
+    const median = vals[Math.floor(vals.length/2)];
+    if(strat==='drop'){
+      data = data.filter(r=>r[col]!==null);
+    } else {
+      data.forEach(r=>{ if(r[col]===null) r[col] = strat==='mean'? Math.round(mean): median; });
+    }
+  });
+  log(`missing values handled → strategy = <b>${strat}</b>`);
+  renderLive();
+}
+
+function dedupeRows(){
+  const seen = new Set();
+  const before = data.length;
+  data = data.filter(r=>{
+    const key = r.name+'|'+r.attendance+'|'+r.internal+'|'+r.external;
+    if(seen.has(key)) return false;
+    seen.add(key); return true;
+  });
+  log(`removed ${before-data.length} duplicate row(s)`);
+  renderLive();
+}
+
+function iqrBounds(){
+  const vals = data.map(r=>r.external).filter(v=>v!==null).sort((a,b)=>a-b);
+  const q1 = vals[Math.floor(vals.length*0.25)];
+  const q3 = vals[Math.floor(vals.length*0.75)];
+  const iqr = q3-q1;
+  return {lower:q1-1.5*iqr, upper:q3+1.5*iqr};
+}
+
+function flagOutliers(){
+  const {lower,upper} = iqrBounds();
+  let count=0;
+  data.forEach(r=>{
+    if(r.external!==null && (r.external<lower || r.external>upper)){ r._outlier=true; count++; }
+  });
+  log(`IQR bounds = [${lower.toFixed(1)}, ${upper.toFixed(1)}] → flagged ${count} outlier(s)`);
+  renderLive();
+}
+
+function capOutliers(){
+  const {lower,upper} = iqrBounds();
+  let count=0;
+  data.forEach(r=>{
+    if(r.external!==null){
+      if(r.external>upper){ r.external=Math.round(upper); r._outlier=false; count++; }
+      if(r.external<lower){ r.external=Math.round(lower); r._outlier=false; count++; }
+    }
+  });
+  log(`capped ${count} outlier(s) to IQR bounds`);
+  renderLive();
+}
+
+function binTotals(){
+  data.forEach(r=>{
+    if(r.internal===null||r.external===null){ r.band='—'; return; }
+    const t = r.internal+r.external;
+    r.band = t<=70 ? 'Low' : t<=110 ? 'Medium' : 'High';
+  });
+  log('binned Total marks into Low (≤70) / Medium (71–110) / High (>110)');
+  renderLive();
+}
+
+function resetData(){
+  data = JSON.parse(JSON.stringify(RAW));
+  logBox.innerHTML='';
+  log('dataset reset to raw state');
+  renderLive();
+}
+
+renderRaw();
+renderLive();
+log('lab notebook opened — raw dataset loaded (16 rows).');
+</script>
+</body>
+</html>
